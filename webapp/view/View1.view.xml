@@ -220,6 +220,14 @@
                     selectionChange=".onSelectionChange"
                     items="{view>/items}">
 
+                    <noData>
+                        <IllustratedMessage
+                            illustrationType="{= ${view>/hasSearched} ? 'sapIllus-NoSearchResults' : 'sapIllus-BeforeSearch' }"
+                            illustrationSize="Spot"
+                            title="{= ${view>/hasSearched} ? 'No Production Orders Found' : 'Find Production Orders' }"
+                            description="{= ${view>/hasSearched} ? 'Try changing the selected Plant or Lot Numbers.' : 'Enter a Plant and one or more Lot Numbers, then choose Go.' }" />
+                    </noData>
+
                     <!-- =============================================
                          TABLE TOOLBAR
                          ============================================= -->

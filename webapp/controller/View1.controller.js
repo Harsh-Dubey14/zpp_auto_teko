@@ -56,6 +56,7 @@ sap.ui.define(
 
           items: [],
           itemsCount: 0,
+          hasSearched: false,
 
           selectedCount: 0,
           hasSelection: false,
@@ -81,6 +82,7 @@ sap.ui.define(
         if (!sPlant && aLotNumbers.length === 0) {
           oViewModel.setProperty("/items", []);
           oViewModel.setProperty("/itemsCount", 0);
+          oViewModel.setProperty("/hasSearched", false);
           oViewModel.setProperty("/selectedCount", 0);
           oViewModel.setProperty("/hasSelection", false);
           oViewModel.setProperty("/selectedAction", "");
@@ -123,6 +125,7 @@ sap.ui.define(
 
           oViewModel.setProperty("/items", aItems);
           oViewModel.setProperty("/itemsCount", aItems.length);
+          oViewModel.setProperty("/hasSearched", true);
           oViewModel.setProperty("/selectedCount", 0);
           oViewModel.setProperty("/hasSelection", false);
           oViewModel.setProperty("/selectedAction", "");
@@ -135,6 +138,7 @@ sap.ui.define(
         } catch {
           oViewModel.setProperty("/items", []);
           oViewModel.setProperty("/itemsCount", 0);
+          oViewModel.setProperty("/hasSearched", true);
           oViewModel.setProperty("/message", {
             visible: true,
             text: "Unable to fetch production orders. Please try again.",
@@ -187,6 +191,7 @@ sap.ui.define(
         oViewModel.setProperty("/plantName", "");
         oViewModel.setProperty("/items", []);
         oViewModel.setProperty("/itemsCount", 0);
+        oViewModel.setProperty("/hasSearched", false);
         oViewModel.setProperty("/selectedCount", 0);
         oViewModel.setProperty("/hasSelection", false);
         oViewModel.setProperty("/selectedAction", "");
