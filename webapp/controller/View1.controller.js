@@ -1,3 +1,4 @@
+/* global Promise */
 sap.ui.define(
   [
     "sap/ui/core/mvc/Controller",
@@ -18,7 +19,8 @@ sap.ui.define(
     "sap/m/Token",
     "sap/m/SelectDialog",
     "sap/m/StandardListItem",
-    "sap/m/MessageToast"
+    "sap/m/MessageToast",
+    "sap/m/MessageBox"
   ],
   (
     Controller,
@@ -39,7 +41,8 @@ sap.ui.define(
     Token,
     SelectDialog,
     StandardListItem,
-    MessageToast
+    MessageToast,
+    MessageBox
   ) => {
     "use strict";
 
@@ -74,6 +77,23 @@ sap.ui.define(
           .getTokens()
           .map((oToken) => oToken.getKey().trim())
           .filter(Boolean);
+
+        if (!sPlant && aLotNumbers.length === 0) {
+          oViewModel.setProperty("/items", []);
+          oViewModel.setProperty("/itemsCount", 0);
+          oViewModel.setProperty("/selectedCount", 0);
+          oViewModel.setProperty("/hasSelection", false);
+          oViewModel.setProperty("/selectedAction", "");
+          oViewModel.setProperty("/message", {
+            visible: false,
+            text: "",
+            type: "Information"
+          });
+          this.byId("productionOrderTable").removeSelections(true);
+          this.byId("plantInput").setValueState("None");
+          this.byId("lotNoInput").setValueState("None");
+          return;
+        }
 
         if (!sPlant) {
           this.byId("plantInput").setValueState("Error");
@@ -197,13 +217,50 @@ sap.ui.define(
           oViewModel.setProperty("/selectedAction", "");
         }
       },
-      onActionSelect(oEvent) {
+      async onActionSelect(oEvent) {
         const oButton = oEvent.getSource();
         const sAction = oButton.data("action");
+        const iSelectedCount = this.byId("productionOrderTable")
+          .getSelectedItems()
+          .length;
+        const bConfirmed = await this._confirmProductionOrderAction(
+          sAction,
+          iSelectedCount
+        );
 
-        this.getView()
-          .getModel("view")
-          .setProperty("/selectedAction", oButton.getPressed() ? sAction : "");
+        if (!bConfirmed) {
+          return;
+        }
+
+        this.getView().getModel("view").setProperty("/selectedAction", sAction);
+        await this.onSubmit();
+      },
+      _confirmProductionOrderAction(sAction, iSelectedCount) {
+        const mActionText = {
+          TECO: "technically complete",
+          REVOKE_TECO: "revoke technical completion for",
+          CLOSE: "close",
+          REVOKE_CLOSE: "revoke closure for"
+        };
+        const sActionText = mActionText[sAction] || "process";
+        const sOrderText =
+          iSelectedCount === 1
+            ? "the selected production order"
+            : `the ${iSelectedCount} selected production orders`;
+
+        return new Promise((resolve) => {
+          MessageBox.confirm(
+            `Do you want to ${sActionText} ${sOrderText}?`,
+            {
+              title: "Confirm Action",
+              actions: [MessageBox.Action.YES, MessageBox.Action.CANCEL],
+              emphasizedAction: MessageBox.Action.YES,
+              onClose: (sSelectedAction) => {
+                resolve(sSelectedAction === MessageBox.Action.YES);
+              }
+            }
+          );
+        });
       },
       async onSubmit() {
         const oViewModel = this.getView().getModel("view");
@@ -228,11 +285,12 @@ sap.ui.define(
           await this.onSearch();
           this._showActionResult(oResult);
         } catch {
-          oViewModel.setProperty("/message", {
-            visible: true,
-            text: "The production-order action could not be posted. Please try again.",
-            type: "Error"
-          });
+          MessageBox.error(
+            "The production-order action could not be completed. Please try again.",
+            {
+              title: "Action Failed"
+            }
+          );
         } finally {
           this.getView().setBusy(false);
         }
@@ -250,11 +308,8 @@ sap.ui.define(
           throw new Error(`Unsupported action: ${sAction}`);
         }
 
-        const sServiceUrl = this.getView().getModel().getServiceUrl();
-        const sToken = await this._fetchCsrfToken(sServiceUrl);
         const sNamespace =
           "com.sap.gateway.srvd_a2x.zsd_act_teko.v0001";
-        const sUrl = `${sServiceUrl}ProductionOrderAction/${sNamespace}.${sActionName}`;
         const aPayloadItems = aSelectedItems.map((oItem) => ({
           Plant: oItem.Plant,
           LotNumber: oItem.LotNumber,
@@ -264,46 +319,21 @@ sap.ui.define(
           MaterialDescription: oItem.MaterialDescription,
           SalesOrder: oItem.SalesOrder,
           SalesOrderItem: oItem.SalesOrderItem,
-          OrderQuantity: oItem.OrderQuantity,
-          DeliveredQuantity: oItem.DeliveredQuantity,
+          OrderQuantity: Number(oItem.OrderQuantity).toFixed(3),
+          DeliveredQuantity: Number(oItem.DeliveredQuantity).toFixed(3),
           TechnicalCompletionDate: oItem.TechnicalCompletionDate || null
         }));
-        const oResponse = await fetch(sUrl, {
-          method: "POST",
-          credentials: "same-origin",
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-            "X-CSRF-Token": sToken
-          },
-          body: JSON.stringify({
-            _Items: aPayloadItems
-          })
-        });
+        const oModel = this.getView().getModel();
+        const sActionPath =
+          `/ProductionOrderAction/${sNamespace}.${sActionName}(...)`;
+        const oActionBinding = oModel.bindContext(sActionPath);
 
-        if (!oResponse.ok) {
-          throw new Error(
-            `Production Order action failed with status ${oResponse.status}`
-          );
-        }
+        oActionBinding.setParameter("_Items", aPayloadItems);
+        await oActionBinding.execute("$direct");
 
-        return oResponse.status === 204 ? {} : oResponse.json();
-      },
-      async _fetchCsrfToken(sServiceUrl) {
-        const oResponse = await fetch(sServiceUrl, {
-          credentials: "same-origin",
-          headers: {
-            Accept: "application/json",
-            "X-CSRF-Token": "Fetch"
-          }
-        });
-        const sToken = oResponse.headers.get("X-CSRF-Token");
+        const oResultContext = oActionBinding.getBoundContext();
 
-        if (!oResponse.ok || !sToken) {
-          throw new Error("Unable to fetch CSRF token");
-        }
-
-        return sToken;
+        return oResultContext ? oResultContext.getObject() : {};
       },
       _showActionResult(oResult) {
         const iSuccess = Number(oResult.SuccessCount || 0);
@@ -314,21 +344,18 @@ sap.ui.define(
         );
         const sText = `${iSuccess} of ${iTotal} production orders succeeded; ${iErrors} failed; ${iSkipped} skipped.`;
 
-        this.getView()
-          .getModel("view")
-          .setProperty("/message", {
-            visible: true,
-            text: sText,
-            type: iErrors > 0 ? "Warning" : "Success"
+        if (iErrors > 0 || iSkipped > 0) {
+          MessageBox.warning(sText, {
+            title: "Action Completed with Issues"
           });
+        } else {
+          MessageBox.success(sText, {
+            title: "Action Completed"
+          });
+        }
       },
       onCancel() {
-        const oViewModel = this.getView().getModel("view");
-
-        this.byId("productionOrderTable").removeSelections(true);
-        oViewModel.setProperty("/selectedCount", 0);
-        oViewModel.setProperty("/hasSelection", false);
-        oViewModel.setProperty("/selectedAction", "");
+        this.onClearFilters();
       },
       onCloseMessage() {
         this.getView().getModel("view").setProperty("/message/visible", false);

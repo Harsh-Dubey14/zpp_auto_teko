@@ -33,7 +33,6 @@ server:
           - path: /sap
             url: https://my433482-api.s4hana.cloud.sap
             destination: BAS_CONNECT_NEW
-            authenticationType: reentranceTicket # SAML support for vscode
     - name: sap-fe-mockserver
       beforeMiddleware: csp
       configuration:

@@ -8,7 +8,7 @@
     <f:DynamicPage
         id="productionOrderPage"
         showFooter="true"
-        fitContent="true"
+        fitContent="false"
         headerExpanded="true"
         preserveHeaderStateOnScroll="true"
         toggleHeaderOnTitleClick="true">
@@ -21,7 +21,6 @@
 
                 <f:expandedHeading>
                     <VBox>
-
                         <Title
                             text="Production Order Mass Action"
                             level="H1" />
@@ -29,47 +28,35 @@
                         <Text
                             text="Process production orders by Plant and Lot Number"
                             class="sapUiTinyMarginTop" />
-
                     </VBox>
                 </f:expandedHeading>
 
-
                 <f:snappedHeading>
-
                     <Title
                         text="Production Order Mass Action"
                         level="H2" />
-
                 </f:snappedHeading>
 
-
                 <f:expandedContent>
-
                     <ObjectStatus
                         text="{= ${view>/itemsCount} + ' Production Orders' }"
                         icon="sap-icon://factory"
                         state="Information" />
-
                 </f:expandedContent>
 
-
                 <f:snappedContent>
-
                     <ObjectStatus
                         text="{= ${view>/itemsCount} + ' Orders' }"
                         state="Information" />
-
                 </f:snappedContent>
 
             </f:DynamicPageTitle>
         </f:title>
 
-
         <!-- =====================================================
              FILTER HEADER
              ===================================================== -->
         <f:header>
-
             <f:DynamicPageHeader
                 id="filterHeader"
                 pinnable="true">
@@ -80,7 +67,6 @@
                         text="Filters"
                         level="H4"
                         class="sapUiTinyMarginBottom" />
-
 
                     <HBox
                         wrap="Wrap"
@@ -99,35 +85,33 @@
                                 labelFor="plantInput"
                                 required="true" />
 
-                           <Input
-    id="plantInput"
-    value="{view>/plant}"
-    placeholder="Enter Plant or Plant Name"
-    maxLength="4"
-    width="100%"
-    showValueHelp="true"
-    valueHelpRequest=".onPlantValueHelp"
-    showSuggestion="true"
-    filterSuggests="false"
-    startSuggestion="1"
-    suggest=".onPlantSuggest"
-    suggestionItemSelected=".onPlantSuggestionSelected"
-    submit=".onSearch"
-    suggestionItems="{
-        path: '/plant_vh'
-    }">
+                            <Input
+                                id="plantInput"
+                                value="{view>/plant}"
+                                placeholder="Enter Plant or Plant Name"
+                                maxLength="4"
+                                width="100%"
+                                showValueHelp="true"
+                                valueHelpRequest=".onPlantValueHelp"
+                                showSuggestion="true"
+                                filterSuggests="false"
+                                startSuggestion="1"
+                                suggest=".onPlantSuggest"
+                                suggestionItemSelected=".onPlantSuggestionSelected"
+                                submit=".onSearch"
+                                suggestionItems="{
+                                    path: '/plant_vh'
+                                }">
 
-    <suggestionItems>
-        <core:ListItem
-            key="{Plant}"
-            text="{Plant}"
-            additionalText="{PlantName}" />
-    </suggestionItems>
-
-</Input>
+                                <suggestionItems>
+                                    <core:ListItem
+                                        key="{Plant}"
+                                        text="{Plant}"
+                                        additionalText="{PlantName}" />
+                                </suggestionItems>
+                            </Input>
 
                         </VBox>
-
 
                         <!-- =====================================
                              LOT NUMBER
@@ -141,35 +125,33 @@
                                 labelFor="lotNoInput"
                                 required="true" />
 
-                         <MultiInput
-    id="lotNoInput"
-    width="100%"
-    maxLength="20"
-    placeholder="Enter or select Lot Numbers"
-    enableMultiLineMode="true"
-    showValueHelp="true"
-    valueHelpRequest=".onLotValueHelp"
-    showSuggestion="true"
-    filterSuggests="false"
-    startSuggestion="1"
-    suggest=".onLotSuggest"
-    suggestionItemSelected=".onLotSuggestionSelected"
-    tokenUpdate=".onLotTokenUpdate"
-    submit=".onLotSubmit"
-    suggestionItems="{
-        path: '/Lot_no_vh'
-    }">
+                            <MultiInput
+                                id="lotNoInput"
+                                width="100%"
+                                maxLength="20"
+                                placeholder="Enter or select Lot Numbers"
+                                enableMultiLineMode="true"
+                                showValueHelp="true"
+                                valueHelpRequest=".onLotValueHelp"
+                                showSuggestion="true"
+                                filterSuggests="false"
+                                startSuggestion="1"
+                                suggest=".onLotSuggest"
+                                suggestionItemSelected=".onLotSuggestionSelected"
+                                tokenUpdate=".onLotTokenUpdate"
+                                submit=".onLotSubmit"
+                                suggestionItems="{
+                                    path: '/Lot_no_vh'
+                                }">
 
-    <suggestionItems>
-        <core:ListItem
-            key="{Lot_no}"
-            text="{Lot_no}" />
-    </suggestionItems>
-
-</MultiInput>
+                                <suggestionItems>
+                                    <core:ListItem
+                                        key="{Lot_no}"
+                                        text="{Lot_no}" />
+                                </suggestionItems>
+                            </MultiInput>
 
                         </VBox>
-
 
                         <!-- =====================================
                              GO
@@ -181,7 +163,6 @@
                             icon="sap-icon://search"
                             press=".onSearch"
                             class="sapUiSmallMarginEnd sapUiTinyMarginBottom" />
-
 
                         <!-- =====================================
                              CLEAR FILTERS
@@ -199,19 +180,15 @@
                 </VBox>
 
             </f:DynamicPageHeader>
-
         </f:header>
-
 
         <!-- =====================================================
              CONTENT
              ===================================================== -->
         <f:content>
-
             <VBox
                 width="100%"
                 class="sapUiSmallMargin">
-
 
                 <!-- =================================================
                      MESSAGE
@@ -226,7 +203,6 @@
                     close=".onCloseMessage"
                     class="sapUiSmallMarginBottom" />
 
-
                 <!-- =================================================
                      PRODUCTION ORDER TABLE
                      ================================================= -->
@@ -239,124 +215,74 @@
                     growing="true"
                     growingScrollToLoad="true"
                     growingThreshold="50"
-                    sticky="ColumnHeaders,HeaderToolbar"
+                    sticky="HeaderToolbar,ColumnHeaders"
                     noDataText="Enter Plant and Lot Number, then choose Go"
                     selectionChange=".onSelectionChange"
                     items="{view>/items}">
-
 
                     <!-- =============================================
                          TABLE TOOLBAR
                          ============================================= -->
                     <headerToolbar>
-
                         <OverflowToolbar>
 
                             <Title
                                 text="Production Orders"
                                 level="H3" />
 
-
                             <ObjectStatus
                                 text="{= '(' + ${view>/itemsCount} + ')' }"
                                 state="None"
                                 class="sapUiTinyMarginBegin" />
 
-
                             <ToolbarSpacer />
 
-
-                            <!-- =====================================
-                                 TECO
-                                 ===================================== -->
-                            <ToggleButton
+                            <Button
                                 id="tecoButton"
                                 text="TECO"
                                 icon="sap-icon://complete"
-                                pressed="{= ${view>/selectedAction} === 'TECO' }"
                                 enabled="{view>/hasSelection}"
                                 press=".onActionSelect">
-
                                 <customData>
-
-                                    <core:CustomData
-                                        key="action"
-                                        value="TECO" />
-
+                                    <core:CustomData key="action" value="TECO" />
                                 </customData>
+                            </Button>
 
-                            </ToggleButton>
-
-
-                            <!-- =====================================
-                                 REVOKE TECO
-                                 ===================================== -->
-                            <ToggleButton
+                            <Button
                                 id="revokeTecoButton"
                                 text="Revoke TECO"
                                 icon="sap-icon://undo"
-                                pressed="{= ${view>/selectedAction} === 'REVOKE_TECO' }"
                                 enabled="{view>/hasSelection}"
                                 press=".onActionSelect">
-
                                 <customData>
-
-                                    <core:CustomData
-                                        key="action"
-                                        value="REVOKE_TECO" />
-
+                                    <core:CustomData key="action" value="REVOKE_TECO" />
                                 </customData>
+                            </Button>
 
-                            </ToggleButton>
-
-
-                            <!-- =====================================
-                                 CLOSE
-                                 ===================================== -->
-                            <ToggleButton
+                            <Button
                                 id="closeButton"
                                 text="Close"
                                 icon="sap-icon://locked"
-                                pressed="{= ${view>/selectedAction} === 'CLOSE' }"
                                 enabled="{view>/hasSelection}"
                                 press=".onActionSelect">
-
                                 <customData>
-
-                                    <core:CustomData
-                                        key="action"
-                                        value="CLOSE" />
-
+                                    <core:CustomData key="action" value="CLOSE" />
                                 </customData>
+                            </Button>
 
-                            </ToggleButton>
-
-
-                            <!-- =====================================
-                                 REVOKE CLOSE
-                                 ===================================== -->
-                            <ToggleButton
+                            <Button
                                 id="revokeCloseButton"
                                 text="Revoke Close"
                                 icon="sap-icon://unlocked"
-                                pressed="{= ${view>/selectedAction} === 'REVOKE_CLOSE' }"
                                 enabled="{view>/hasSelection}"
                                 press=".onActionSelect">
-
                                 <customData>
-
-                                    <core:CustomData
-                                        key="action"
-                                        value="REVOKE_CLOSE" />
-
+                                    <core:CustomData key="action" value="REVOKE_CLOSE" />
                                 </customData>
-
-                            </ToggleButton>
+                            </Button>
 
                         </OverflowToolbar>
-
                     </headerToolbar>
-
 
                     <!-- =============================================
                          COLUMNS
@@ -367,90 +293,65 @@
                             <Text text="Plant" />
                         </Column>
 
-
                         <Column minScreenWidth="Tablet">
                             <Text text="Lot Number" />
                         </Column>
-
 
                         <Column minScreenWidth="Desktop">
                             <Text text="Style Name" />
                         </Column>
 
-
                         <Column>
                             <Text text="Production Order" />
                         </Column>
-
 
                         <Column minScreenWidth="Tablet">
                             <Text text="Material" />
                         </Column>
 
-
                         <Column
                             minScreenWidth="Desktop"
                             demandPopin="true">
-
                             <Text text="Material Description" />
-
                         </Column>
-
 
                         <Column
                             minScreenWidth="Desktop"
                             demandPopin="true">
-
                             <Text text="Sales Order" />
-
                         </Column>
-
 
                         <Column
                             minScreenWidth="Desktop"
                             demandPopin="true">
-
                             <Text text="Line Item" />
-
                         </Column>
-
 
                         <Column
                             hAlign="End"
                             minScreenWidth="Tablet">
-
                             <Text text="Order Qty." />
-
                         </Column>
-
 
                         <Column
                             hAlign="End"
                             minScreenWidth="Tablet">
-
                             <Text text="Delivered Qty." />
-
                         </Column>
-
 
                         <Column
                             minScreenWidth="Desktop"
                             demandPopin="true">
-
                             <Text text="Order TECO Date" />
-
                         </Column>
 
                     </columns>
-
 
                     <!-- =============================================
                          ROW TEMPLATE
                          ============================================= -->
                     <items>
-
-                        <ColumnListItem
-                            vAlign="Middle">
+                        <ColumnListItem vAlign="Middle">
 
                             <cells>
 
@@ -458,48 +359,41 @@
                                     text="{view>Plant}"
                                     wrapping="false" />
 
-
                                 <Text
                                     text="{view>LotNumber}"
                                     wrapping="false" />
-
 
                                 <Text
                                     text="{view>StyleName}"
                                     wrapping="false" />
 
-
-                                <ObjectIdentifier
-                                    title="{view>ProductionOrder}" />
-
+                                <Text
+                                    text="{view>ProductionOrder}"
+                                    wrapping="false" />
 
                                 <Text
                                     text="{view>Material}"
                                     wrapping="false" />
 
-
                                 <Text
                                     text="{view>MaterialDescription}"
                                     wrapping="false" />
-
 
                                 <Text
                                     text="{view>SalesOrder}"
                                     wrapping="false" />
 
-
                                 <Text
                                     text="{view>SalesOrderItem}"
                                     wrapping="false" />
 
+                                <Text
+                                    text="{view>OrderQuantity}"
+                                    wrapping="false" />
 
-                                <ObjectNumber
-                                    number="{view>OrderQuantity}" />
-
-
-                                <ObjectNumber
-                                    number="{view>DeliveredQuantity}" />
-
+                                <Text
+                                    text="{view>DeliveredQuantity}"
+                                    wrapping="false" />
 
                                 <Text
                                     text="{view>TechnicalCompletionDate}"
@@ -508,63 +402,33 @@
                             </cells>
 
                         </ColumnListItem>
-
                     </items>
 
                 </Table>
 
             </VBox>
-
         </f:content>
-
 
         <!-- =====================================================
              FOOTER
              ===================================================== -->
         <f:footer>
-
             <OverflowToolbar>
-
 
                 <ObjectStatus
                     text="{= ${view>/selectedCount} + ' Selected' }"
                     icon="sap-icon://multi-select"
                     state="{= ${view>/hasSelection} ? 'Information' : 'None' }" />
 
-
-                <ToolbarSeparator />
-
-
-                <Text
-                    text="{= ${view>/selectedAction} ? 'Action: ' + ${view>/selectedAction} : 'Select an action' }" />
-
-
                 <ToolbarSpacer />
 
-
-                <!-- =============================================
-                     CANCEL
-                     ============================================= -->
                 <Button
                     id="cancelButton"
                     text="Cancel"
                     type="Transparent"
                     press=".onCancel" />
 
-
-                <!-- =============================================
-                     SUBMIT
-                     ============================================= -->
-                <Button
-                    id="submitButton"
-                    text="Submit"
-                    type="Emphasized"
-                    icon="sap-icon://paper-plane"
-                    enabled="{= ${view>/hasSelection} &amp;&amp; !!${view>/selectedAction} }"
-                    press=".onSubmit" />
-
             </OverflowToolbar>
-
         </f:footer>
 
     </f:DynamicPage>
