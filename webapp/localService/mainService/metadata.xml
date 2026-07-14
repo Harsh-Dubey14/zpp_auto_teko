@@ -86,6 +86,7 @@
             <EntityType Name="Lot_no_vhType">
                 <Key>
                     <PropertyRef Name="plant"/>
+                    <PropertyRef Name="Lot_no"/>
                 </Key>
                 <Property Name="plant" Type="Edm.String" Nullable="false" MaxLength="4"/>
                 <Property Name="Lot_no" Type="Edm.String" Nullable="false" MaxLength="20"/>
