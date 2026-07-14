@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://sap.github.io/ui5-tooling/schema/ui5.yaml.json
+
+specVersion: "4.0"
+metadata:
+  name: zppautoteko
+type: application
+builder:
+  resources:
+    excludes:
+      - /test/**
+      - /localService/**
+  customTasks:
+    - name: deploy-to-abap
+      afterTask: generateCachebusterInfo
+      configuration:
+        target:
+          destination: BAS_CONNECT_NEW
+          url: https://my433488.s4hana.cloud.sap
+          scp: true
+          authenticationType: reentranceTicket # SAML support for vscode
+        app:
+          name: ZAUTO_TEKO
+          package: ZPP_LOT_TEKO_AUTOMATION
+          transport: EGFK902203
+        exclude:
+          - /test/
+          - /localService/
