@@ -17,8 +17,6 @@ sap.ui.define(
     "sap/m/Text",
     "sap/m/Button",
     "sap/m/Token",
-    "sap/m/SelectDialog",
-    "sap/m/StandardListItem",
     "sap/m/MessageToast",
     "sap/m/MessageBox",
     "sap/m/ScrollContainer",
@@ -41,8 +39,6 @@ sap.ui.define(
     Text,
     Button,
     Token,
-    SelectDialog,
-    StandardListItem,
     MessageToast,
     MessageBox,
     ScrollContainer,
@@ -468,9 +464,9 @@ sap.ui.define(
         try {
           await this._loadLotValueHelp(sPlant);
 
-          const oBinding = this._oLotDialog.getBinding("items");
-
-          this._applyLotDialogFilter(oBinding, sCurrentValue);
+          this.byId("lotVHLotFilter").setValue(sCurrentValue);
+          this.byId("lotVHStyleFilter").setValue("");
+          this.onLotVHFilter();
           this._oLotDialog.open();
           this._restoreLotDialogSelections();
         } catch {
@@ -478,49 +474,99 @@ sap.ui.define(
         }
       }, 
       _createLotValueHelp() {
-        this._oLotDialog = new SelectDialog({
-          title: "Select Lot Numbers",
-
-          multiSelect: true,
-
+        const oLotFilter = new Input(this.createId("lotVHLotFilter"), {
+          width: "100%",
+          placeholder: "Search Lot Number",
+          liveChange: this.onLotVHFilter.bind(this)
+        });
+        const oStyleFilter = new Input(this.createId("lotVHStyleFilter"), {
+          width: "100%",
+          placeholder: "Search Style",
+          liveChange: this.onLotVHFilter.bind(this)
+        });
+        const oTable = new Table(this.createId("lotVHTable"), {
+          width: "100%",
+          mode: "MultiSelect",
+          includeItemInSelection: true,
           rememberSelections: true,
-
+          growing: true,
+          growingThreshold: 50,
           noDataText: "No Lot Numbers found",
-
-          search: this.onLotVHSearch.bind(this),
-
-          liveChange: this.onLotVHSearch.bind(this),
-
-          confirm: this.onLotVHConfirm.bind(this),
-
-          cancel: () => {
-            this._oLotDialog.close();
-          }
+          columns: [
+            new Column({
+              width: "14rem",
+              header: new Text({ text: "Lot Number" })
+            }),
+            new Column({
+              header: new Text({ text: "Style" })
+            })
+          ]
         });
 
-        this._oLotDialog.setModel(
-          new JSONModel({
-            items: []
-          }),
-          "lotVH"
-        );
-
-        this._oLotDialog.bindAggregation("items", {
+        oTable.bindItems({
           path: "lotVH>/items",
-
           templateShareable: false,
-
-          template: new StandardListItem({
-            title: "{lotVH>Lot_no}",
-
-            description: {
-              path: "lotVH>plant",
-              formatter: (sPlant) => {
-                return `Plant ${sPlant}`;
-              }
-            }
+          template: new ColumnListItem({
+            cells: [
+              new Text({ text: "{lotVH>Lot_no}", wrapping: false }),
+              new Text({ text: "{lotVH>style}" })
+            ]
           })
         });
+        const oFilterArea = new HBox({
+          width: "100%",
+          wrap: "Wrap",
+          items: [
+            new VBox({
+              width: "14rem",
+              items: [
+                new Label({ text: "Lot Number", labelFor: oLotFilter }),
+                oLotFilter
+              ]
+            }).addStyleClass("sapUiSmallMarginEnd"),
+            new VBox({
+              width: "20rem",
+              items: [
+                new Label({ text: "Style", labelFor: oStyleFilter }),
+                oStyleFilter
+              ]
+            })
+          ]
+        }).addStyleClass("sapUiSmallMarginBottom");
+        const oTableScrollContainer = new ScrollContainer({
+          width: "100%",
+          height: "23rem",
+          vertical: true,
+          horizontal: false,
+          content: [oTable]
+        });
+
+        this._oLotDialog = new Dialog({
+          title: "Select Lot Numbers",
+          contentWidth: "40rem",
+          contentHeight: "29rem",
+          verticalScrolling: false,
+          resizable: true,
+          draggable: true,
+          stretchOnPhone: true,
+          content: [
+            new VBox({
+              width: "100%",
+              items: [oFilterArea, oTableScrollContainer]
+            }).addStyleClass("sapUiSmallMargin")
+          ],
+          beginButton: new Button({
+            text: "Select",
+            type: "Emphasized",
+            press: this.onLotVHConfirm.bind(this)
+          }),
+          endButton: new Button({
+            text: "Cancel",
+            press: () => this._oLotDialog.close()
+          })
+        });
+
+        this._oLotDialog.setModel(new JSONModel({ items: [] }), "lotVH");
 
         this.getView().addDependent(this._oLotDialog);
       }, 
@@ -530,7 +576,7 @@ sap.ui.define(
           .map((oToken) => oToken.getKey());
         const oSelectedLotNumbers = new Set(aSelectedLotNumbers);
 
-        this._oLotDialog.getItems().forEach((oItem) => {
+        this.byId("lotVHTable").getItems().forEach((oItem) => {
           const oContext = oItem.getBindingContext("lotVH");
           const sLotNumber = oContext && oContext.getProperty("Lot_no");
 
@@ -561,28 +607,27 @@ sap.ui.define(
 
         this._oLotDialog.getModel("lotVH").setProperty("/items", aLots);
       },
-      _applyLotDialogFilter(oBinding, sValue) {
-        if (!oBinding) {
-          return;
+      onLotVHFilter() {
+        const sLotNumber = this.byId("lotVHLotFilter").getValue().trim();
+        const sStyle = this.byId("lotVHStyleFilter").getValue().trim();
+        const aFilters = [];
+
+        if (sLotNumber) {
+          aFilters.push(
+            new Filter("Lot_no", FilterOperator.Contains, sLotNumber)
+          );
         }
 
-        oBinding.filter(
-          sValue
-            ? [new Filter("Lot_no", FilterOperator.Contains, sValue)]
-            : [],
-          FilterType.Application
-        );
+        if (sStyle) {
+          aFilters.push(new Filter("style", FilterOperator.Contains, sStyle));
+        }
+
+        this.byId("lotVHTable")
+          .getBinding("items")
+          .filter(aFilters, FilterType.Application);
       },
-      
-      onLotVHSearch(oEvent) {
-        const sValue = (oEvent.getParameter("value") || "").trim();
-
-        const oBinding = oEvent.getSource().getBinding("items");
-
-        this._applyLotDialogFilter(oBinding, sValue);
-      }, 
-      onLotVHConfirm(oEvent) {
-        const aSelectedItems = oEvent.getParameter("selectedItems") || [];
+      onLotVHConfirm() {
+        const aSelectedItems = this.byId("lotVHTable").getSelectedItems();
 
         aSelectedItems.forEach((oItem) => {
           const oContext = oItem.getBindingContext("lotVH");
@@ -597,6 +642,7 @@ sap.ui.define(
         });
 
         this._syncLotTokens();
+        this._oLotDialog.close();
       }, 
       _applyLotFilters(oBinding, sPlant, sValue) {
         if (!oBinding) {

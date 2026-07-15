@@ -90,6 +90,7 @@
                 </Key>
                 <Property Name="plant" Type="Edm.String" Nullable="false" MaxLength="4"/>
                 <Property Name="Lot_no" Type="Edm.String" Nullable="false" MaxLength="20"/>
+                <Property Name="style" Type="Edm.String" MaxLength="100"/>
             </EntityType>
             <EntityType Name="ProductionOrderItemsType">
                 <Key>
