@@ -20,7 +20,9 @@ sap.ui.define(
     "sap/m/SelectDialog",
     "sap/m/StandardListItem",
     "sap/m/MessageToast",
-    "sap/m/MessageBox"
+    "sap/m/MessageBox",
+    "sap/m/ScrollContainer",
+    "sap/ui/Device"
   ],
   (
     Controller,
@@ -42,7 +44,9 @@ sap.ui.define(
     SelectDialog,
     StandardListItem,
     MessageToast,
-    MessageBox
+    MessageBox,
+    ScrollContainer,
+    Device
   ) => {
     "use strict";
 
@@ -70,6 +74,12 @@ sap.ui.define(
         });
 
         this.getView().setModel(oViewModel, "view");
+        this.getView().setModel(
+          new JSONModel({
+            isDesktop: Device.system.desktop
+          }),
+          "device"
+        );
       },
       async onSearch() {
         const oViewModel = this.getView().getModel("view");
@@ -365,9 +375,7 @@ sap.ui.define(
       onCloseMessage() {
         this.getView().getModel("view").setProperty("/message/visible", false);
       },
-      // =============================================================
-      // LOT NUMBER SUGGESTION SELECTED
-      // =============================================================
+    
       onLotSuggestionSelected(oEvent) {
         const oSelectedItem = oEvent.getParameter("selectedItem");
 
@@ -396,9 +404,7 @@ sap.ui.define(
         oMultiInput.setValue("");
 
         this._syncLotTokens();
-      }, // =============================================================
-      // MANUAL LOT NUMBER ENTRY
-      // =============================================================
+      }, 
       onLotSubmit(oEvent) {
         const sPlant = (
           this.getView().getModel("view").getProperty("/plant") || ""
@@ -429,24 +435,18 @@ sap.ui.define(
         oMultiInput.setValueState("None");
 
         this._syncLotTokens();
-      }, // =============================================================
-      // LOT TOKEN UPDATE
-      // =============================================================
+      }, 
       onLotTokenUpdate() {
         setTimeout(() => {
           this._syncLotTokens();
         }, 0);
-      }, // =============================================================
-      // OPEN LOT NUMBER VALUE HELP
-      // =============================================================
+      }, 
       async onLotValueHelp() {
         const sPlant = (
           this.getView().getModel("view").getProperty("/plant") || ""
         ).trim();
 
-        // =========================================================
-        // PLANT REQUIRED
-        // =========================================================
+        
         if (!sPlant) {
           this.byId("plantInput").setValueState("Error");
 
@@ -472,19 +472,18 @@ sap.ui.define(
 
           this._applyLotDialogFilter(oBinding, sCurrentValue);
           this._oLotDialog.open();
+          this._restoreLotDialogSelections();
         } catch {
           MessageToast.show("Unable to load Lot Numbers");
         }
-      }, // =============================================================
-      // CREATE LOT NUMBER VALUE HELP
-      // =============================================================
+      }, 
       _createLotValueHelp() {
         this._oLotDialog = new SelectDialog({
           title: "Select Lot Numbers",
 
           multiSelect: true,
 
-          rememberSelections: false,
+          rememberSelections: true,
 
           noDataText: "No Lot Numbers found",
 
@@ -524,7 +523,20 @@ sap.ui.define(
         });
 
         this.getView().addDependent(this._oLotDialog);
-      }, // =============================================================
+      }, 
+      _restoreLotDialogSelections() {
+        const aSelectedLotNumbers = this.byId("lotNoInput")
+          .getTokens()
+          .map((oToken) => oToken.getKey());
+        const oSelectedLotNumbers = new Set(aSelectedLotNumbers);
+
+        this._oLotDialog.getItems().forEach((oItem) => {
+          const oContext = oItem.getBindingContext("lotVH");
+          const sLotNumber = oContext && oContext.getProperty("Lot_no");
+
+          oItem.setSelected(oSelectedLotNumbers.has(sLotNumber));
+        });
+      },
       async _loadLotValueHelp(sPlant) {
         const sServiceUrl = this.getView().getModel().getServiceUrl();
         const sFilter = `plant eq '${sPlant.replace(/'/g, "''")}'`;
@@ -561,18 +573,14 @@ sap.ui.define(
           FilterType.Application
         );
       },
-      // =============================================================
-      // LOT VALUE HELP SEARCH
-      // =============================================================
+      
       onLotVHSearch(oEvent) {
         const sValue = (oEvent.getParameter("value") || "").trim();
 
         const oBinding = oEvent.getSource().getBinding("items");
 
         this._applyLotDialogFilter(oBinding, sValue);
-      }, // =============================================================
-      // LOT VALUE HELP CONFIRM
-      // =============================================================
+      }, 
       onLotVHConfirm(oEvent) {
         const aSelectedItems = oEvent.getParameter("selectedItems") || [];
 
@@ -589,7 +597,7 @@ sap.ui.define(
         });
 
         this._syncLotTokens();
-      }, // =============================================================
+      }, 
       _applyLotFilters(oBinding, sPlant, sValue) {
         if (!oBinding) {
           return;
@@ -618,8 +626,6 @@ sap.ui.define(
         oBinding.filter(oFilter, FilterType.Application);
       },
 
-      // ADD LOT TOKEN
-      // =============================================================
       _addLotToken(sLotNo) {
         const oMultiInput = this.byId("lotNoInput");
 
@@ -654,18 +660,14 @@ sap.ui.define(
         );
 
         oMultiInput.setValueState("None");
-      }, // =============================================================
-      // SYNC LOT TOKENS
-      // =============================================================
+      },
       _syncLotTokens() {
         const aLotNumbers = this.byId("lotNoInput")
           .getTokens()
           .map((oToken) => oToken.getKey());
 
         this.getView().getModel("view").setProperty("/lotNumbers", aLotNumbers);
-      }, // =============================================================
-      // CLEAR LOT SELECTION
-      // =============================================================
+      }, 
       _clearLotSelection() {
         const oLotInput = this.byId("lotNoInput");
 
@@ -846,7 +848,7 @@ sap.ui.define(
             }).addStyleClass("sapUiSmallMarginEnd"),
 
             new VBox({
-              width: "24rem",
+              width: "20rem",
 
               items: [
                 new Label({
@@ -859,13 +861,22 @@ sap.ui.define(
             })
           ]
         }).addStyleClass("sapUiSmallMarginBottom");
+        const oTableScrollContainer = new ScrollContainer({
+          width: "100%",
+          height: "23rem",
+          vertical: true,
+          horizontal: false,
+          content: [oTable]
+        });
 
         this._oPlantDialog = new Dialog({
           title: "Select Plant",
 
-          contentWidth: "50rem",
+          contentWidth: "40rem",
 
-          contentHeight: "32rem",
+          contentHeight: "29rem",
+
+          verticalScrolling: false,
 
           resizable: true,
 
@@ -877,7 +888,7 @@ sap.ui.define(
             new VBox({
               width: "100%",
 
-              items: [oFilterArea, oTable]
+              items: [oFilterArea, oTableScrollContainer]
             }).addStyleClass("sapUiSmallMargin")
           ],
           endButton: new Button({
@@ -928,14 +939,6 @@ sap.ui.define(
           oBinding.filter([], FilterType.Application);
         }
       },
-      // =============================================================
-      // LOT NUMBER LIVE SUGGESTION
-      //
-      // FILTER:
-      // PLANT = SELECTED PLANT
-      // AND
-      // LOT NO CONTAINS USER INPUT
-      // =============================================================
       onLotSuggest(oEvent) {
         const sPlant = (
           this.getView().getModel("view").getProperty("/plant") || ""

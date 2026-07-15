@@ -78,7 +78,7 @@
                              ===================================== -->
                         <VBox
                             width="14rem"
-                            class="sapUiSmallMarginEnd sapUiTinyMarginBottom">
+                            class="responsiveFilterField sapUiSmallMarginEnd sapUiTinyMarginBottom">
 
                             <Label
                                 text="Plant"
@@ -118,7 +118,7 @@
                              ===================================== -->
                         <VBox
                             width="22rem"
-                            class="sapUiSmallMarginEnd sapUiTinyMarginBottom">
+                            class="responsiveFilterField sapUiSmallMarginEnd sapUiTinyMarginBottom">
 
                             <Label
                                 text="Lot Number"
@@ -206,16 +206,75 @@
                 <!-- =================================================
                      PRODUCTION ORDER TABLE
                      ================================================= -->
+                <OverflowToolbar class="productionOrderActionToolbar">
+                    <Title text="Production Orders" level="H3" />
+                    <ObjectStatus
+                        text="{= '(' + ${view>/itemsCount} + ')' }"
+                        state="None"
+                        class="sapUiTinyMarginBegin" />
+                    <ToolbarSpacer />
+                    <Button
+                        id="tecoButton"
+                        text="TECO"
+                        icon="sap-icon://complete"
+                        enabled="{view>/hasSelection}"
+                        press=".onActionSelect">
+                        <customData>
+                            <core:CustomData key="action" value="TECO" />
+                        </customData>
+                    </Button>
+                    <Button
+                        id="revokeTecoButton"
+                        text="Revoke TECO"
+                        icon="sap-icon://undo"
+                        enabled="{view>/hasSelection}"
+                        press=".onActionSelect">
+                        <customData>
+                            <core:CustomData key="action" value="REVOKE_TECO" />
+                        </customData>
+                    </Button>
+                    <Button
+                        id="closeButton"
+                        text="Close"
+                        icon="sap-icon://locked"
+                        enabled="{view>/hasSelection}"
+                        press=".onActionSelect">
+                        <customData>
+                            <core:CustomData key="action" value="CLOSE" />
+                        </customData>
+                    </Button>
+                    <Button
+                        id="revokeCloseButton"
+                        text="Revoke Close"
+                        icon="sap-icon://unlocked"
+                        enabled="{view>/hasSelection}"
+                        press=".onActionSelect">
+                        <customData>
+                            <core:CustomData key="action" value="REVOKE_CLOSE" />
+                        </customData>
+                    </Button>
+                </OverflowToolbar>
+
+                <ScrollContainer
+                    class="productionOrderScroll"
+                    width="100%"
+                    height="calc(100vh - 11rem)"
+                    horizontal="true"
+                    vertical="true">
+
                 <Table
                     id="productionOrderTable"
+                    class="productionOrderTable"
                     width="100%"
                     mode="MultiSelect"
                     includeItemInSelection="true"
                     rememberSelections="true"
+                    autoPopinMode="{= !${device>/isDesktop} }"
+                    popinLayout="GridSmall"
                     growing="true"
                     growingScrollToLoad="true"
                     growingThreshold="50"
-                    sticky="HeaderToolbar,ColumnHeaders"
+                    sticky="ColumnHeaders"
                     noDataText="Enter Plant and Lot Number, then choose Go"
                     selectionChange=".onSelectionChange"
                     items="{view>/items}">
@@ -229,127 +288,85 @@
                     </noData>
 
                     <!-- =============================================
-                         TABLE TOOLBAR
-                         ============================================= -->
-                    <headerToolbar>
-                        <OverflowToolbar>
-
-                            <Title
-                                text="Production Orders"
-                                level="H3" />
-
-                            <ObjectStatus
-                                text="{= '(' + ${view>/itemsCount} + ')' }"
-                                state="None"
-                                class="sapUiTinyMarginBegin" />
-
-                            <ToolbarSpacer />
-
-                            <Button
-                                id="tecoButton"
-                                text="TECO"
-                                icon="sap-icon://complete"
-                                enabled="{view>/hasSelection}"
-                                press=".onActionSelect">
-                                <customData>
-                                    <core:CustomData key="action" value="TECO" />
-                                </customData>
-                            </Button>
-
-                            <Button
-                                id="revokeTecoButton"
-                                text="Revoke TECO"
-                                icon="sap-icon://undo"
-                                enabled="{view>/hasSelection}"
-                                press=".onActionSelect">
-                                <customData>
-                                    <core:CustomData key="action" value="REVOKE_TECO" />
-                                </customData>
-                            </Button>
-
-                            <Button
-                                id="closeButton"
-                                text="Close"
-                                icon="sap-icon://locked"
-                                enabled="{view>/hasSelection}"
-                                press=".onActionSelect">
-                                <customData>
-                                    <core:CustomData key="action" value="CLOSE" />
-                                </customData>
-                            </Button>
-
-                            <Button
-                                id="revokeCloseButton"
-                                text="Revoke Close"
-                                icon="sap-icon://unlocked"
-                                enabled="{view>/hasSelection}"
-                                press=".onActionSelect">
-                                <customData>
-                                    <core:CustomData key="action" value="REVOKE_CLOSE" />
-                                </customData>
-                            </Button>
-
-                        </OverflowToolbar>
-                    </headerToolbar>
-
-                    <!-- =============================================
                          COLUMNS
                          ============================================= -->
                     <columns>
 
-                        <Column minScreenWidth="Desktop">
+                        <Column
+                            minScreenWidth="Tablet"
+                            demandPopin="true"
+                            importance="High">
                             <Text text="Plant" />
                         </Column>
 
-                        <Column minScreenWidth="Tablet">
+                        <Column
+                            minScreenWidth="Tablet"
+                            demandPopin="true"
+                            importance="High">
                             <Text text="Lot Number" />
                         </Column>
 
-                        <Column minScreenWidth="Desktop">
+                        <Column
+                            minScreenWidth="Desktop"
+                            demandPopin="true"
+                            importance="Low">
                             <Text text="Style Name" />
                         </Column>
 
-                        <Column>
+                        <Column
+                            width="11rem"
+                            importance="High">
                             <Text text="Production Order" />
                         </Column>
 
-                        <Column minScreenWidth="Tablet">
+                        <Column
+                            minScreenWidth="Tablet"
+                            demandPopin="true"
+                            importance="High">
                             <Text text="Material" />
                         </Column>
 
                         <Column
                             minScreenWidth="Desktop"
-                            demandPopin="true">
+                            demandPopin="true"
+                            importance="Low">
                             <Text text="Material Description" />
                         </Column>
 
                         <Column
                             minScreenWidth="Desktop"
-                            demandPopin="true">
+                            demandPopin="true"
+                            importance="Low">
                             <Text text="Sales Order" />
                         </Column>
 
                         <Column
                             minScreenWidth="Desktop"
-                            demandPopin="true">
+                            demandPopin="true"
+                            importance="Low">
                             <Text text="Line Item" />
                         </Column>
 
                         <Column
                             hAlign="End"
-                            minScreenWidth="Tablet">
+                            minScreenWidth="Tablet"
+                            demandPopin="true"
+                            importance="High">
                             <Text text="Order Qty." />
                         </Column>
 
                         <Column
                             hAlign="End"
-                            minScreenWidth="Tablet">
+                            minScreenWidth="Tablet"
+                            demandPopin="true"
+                            importance="High">
                             <Text text="Delivered Qty." />
                         </Column>
 
                         <Column
                             minScreenWidth="Desktop"
-                            demandPopin="true">
+                            demandPopin="true"
+                            importance="Low">
                             <Text text="Order TECO Date" />
                         </Column>
 
@@ -413,6 +430,8 @@
                     </items>
 
                 </Table>
+
+                </ScrollContainer>
 
             </VBox>
         </f:content>
