@@ -20,6 +20,7 @@ sap.ui.define(
     "sap/m/MessageToast",
     "sap/m/MessageBox",
     "sap/m/ScrollContainer",
+    "sap/ui/core/ResizeHandler",
     "sap/ui/Device"
   ],
   (
@@ -42,6 +43,7 @@ sap.ui.define(
     MessageToast,
     MessageBox,
     ScrollContainer,
+    ResizeHandler,
     Device
   ) => {
     "use strict";
@@ -77,6 +79,51 @@ sap.ui.define(
           "device"
         );
       },
+
+      onAfterRendering() {
+        if (!this._sPageResizeHandlerId) {
+          this._sPageResizeHandlerId = ResizeHandler.register(
+            this.byId("productionOrderPage"),
+            this._updateTableViewport.bind(this)
+          );
+        }
+        this._updateTableViewport();
+      },
+
+      onExit() {
+        if (this._sPageResizeHandlerId) {
+          ResizeHandler.deregister(this._sPageResizeHandlerId);
+          this._sPageResizeHandlerId = null;
+        }
+
+        (this._aViewportUpdateTimers || []).forEach(clearTimeout);
+      },
+
+      onPageStateChange() {
+        (this._aViewportUpdateTimers || []).forEach(clearTimeout);
+        this._aViewportUpdateTimers = [0, 200, 400].map((iDelay) =>
+          setTimeout(() => this._updateTableViewport(), iDelay)
+        );
+      },
+
+      _updateTableViewport() {
+        const oScrollContainer = this.byId("productionOrderScroll");
+        const oScrollDomRef = oScrollContainer?.getDomRef();
+        const oPageDomRef = this.byId("productionOrderPage")?.getDomRef();
+
+        if (!oScrollDomRef || !oPageDomRef) {
+          return;
+        }
+
+        const iBottomGap = 16;
+        const iAvailableHeight =
+          oPageDomRef.getBoundingClientRect().bottom -
+          oScrollDomRef.getBoundingClientRect().top -
+          iBottomGap;
+
+        oScrollContainer.setHeight(`${Math.max(160, iAvailableHeight)}px`);
+      },
+
       async onSearch() {
         const oViewModel = this.getView().getModel("view");
         const sPlant = (oViewModel.getProperty("/plant") || "").trim();
@@ -401,7 +448,7 @@ sap.ui.define(
 
         this._syncLotTokens();
       }, 
-      onLotSubmit(oEvent) {
+      async onLotSubmit(oEvent) {
         const sPlant = (
           this.getView().getModel("view").getProperty("/plant") || ""
         ).trim();
@@ -420,17 +467,14 @@ sap.ui.define(
 
         const sLotNo = (oEvent.getParameter("value") || "").trim();
 
-        if (!sLotNo) {
-          return;
+        if (sLotNo) {
+          this._addLotToken(sLotNo);
+          oMultiInput.setValue("");
+          oMultiInput.setValueState("None");
+          this._syncLotTokens();
         }
 
-        this._addLotToken(sLotNo);
-
-        oMultiInput.setValue("");
-
-        oMultiInput.setValueState("None");
-
-        this._syncLotTokens();
+        await this.onSearch();
       }, 
       onLotTokenUpdate() {
         setTimeout(() => {
@@ -516,6 +560,7 @@ sap.ui.define(
         const oFilterArea = new HBox({
           width: "100%",
           wrap: "Wrap",
+          alignItems: "End",
           items: [
             new VBox({
               width: "14rem",
@@ -555,15 +600,22 @@ sap.ui.define(
               items: [oFilterArea, oTableScrollContainer]
             }).addStyleClass("sapUiSmallMargin")
           ],
-          beginButton: new Button({
-            text: "Select",
-            type: "Emphasized",
-            press: this.onLotVHConfirm.bind(this)
-          }),
-          endButton: new Button({
-            text: "Cancel",
-            press: () => this._oLotDialog.close()
-          })
+          buttons: [
+            new Button({
+              text: "Select",
+              type: "Emphasized",
+              press: this.onLotVHConfirm.bind(this)
+            }),
+            new Button({
+              text: "Clear Selection",
+              icon: "sap-icon://clear-filter",
+              press: this.onLotVHClearSelection.bind(this)
+            }),
+            new Button({
+              text: "Cancel",
+              press: () => this._oLotDialog.close()
+            })
+          ]
         });
 
         this._oLotDialog.setModel(new JSONModel({ items: [] }), "lotVH");
@@ -626,8 +678,13 @@ sap.ui.define(
           .getBinding("items")
           .filter(aFilters, FilterType.Application);
       },
+      onLotVHClearSelection() {
+        this.byId("lotVHTable").removeSelections(true);
+      },
       onLotVHConfirm() {
         const aSelectedItems = this.byId("lotVHTable").getSelectedItems();
+
+        this.byId("lotNoInput").removeAllTokens();
 
         aSelectedItems.forEach((oItem) => {
           const oContext = oItem.getBindingContext("lotVH");

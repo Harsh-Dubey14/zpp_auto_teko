@@ -7,11 +7,13 @@
 
     <f:DynamicPage
         id="productionOrderPage"
-        showFooter="true"
+        class="productionOrderPage"
+        showFooter="false"
         fitContent="false"
         headerExpanded="true"
         preserveHeaderStateOnScroll="true"
-        toggleHeaderOnTitleClick="true">
+        toggleHeaderOnTitleClick="true"
+        stateChange=".onPageStateChange">
 
         <!-- =====================================================
              TITLE
@@ -69,6 +71,7 @@
                         class="sapUiTinyMarginBottom" />
 
                     <HBox
+                        width="100%"
                         wrap="Wrap"
                         alignItems="End"
                         renderType="Bare">
@@ -152,6 +155,8 @@
                             </MultiInput>
 
                         </VBox>
+
+                        <ToolbarSpacer />
 
                         <!-- =====================================
                              GO
@@ -256,9 +261,9 @@
                 </OverflowToolbar>
 
                 <ScrollContainer
+                    id="productionOrderScroll"
                     class="productionOrderScroll"
                     width="100%"
-                    height="calc(100vh - 11rem)"
                     horizontal="true"
                     vertical="true">
 
@@ -341,6 +346,7 @@
                         </Column>
 
                         <Column
+                            width="6rem"
                             minScreenWidth="Desktop"
                             demandPopin="true"
                             importance="Low">
@@ -348,6 +354,7 @@
                         </Column>
 
                         <Column
+                            width="7rem"
                             hAlign="End"
                             minScreenWidth="Tablet"
                             demandPopin="true"
@@ -356,6 +363,7 @@
                         </Column>
 
                         <Column
+                            width="8rem"
                             hAlign="End"
                             minScreenWidth="Tablet"
                             demandPopin="true"
@@ -435,29 +443,6 @@
 
             </VBox>
         </f:content>
-
-        <!-- =====================================================
-             FOOTER
-             ===================================================== -->
-        <f:footer>
-            <OverflowToolbar>
-
-                <ObjectStatus
-                    text="{= ${view>/selectedCount} + ' Selected' }"
-                    icon="sap-icon://multi-select"
-                    state="{= ${view>/hasSelection} ? 'Information' : 'None' }" />
-
-                <ToolbarSpacer />
-
-                <Button
-                    id="cancelButton"
-                    text="Cancel"
-                    type="Transparent"
-                    press=".onCancel" />
-
-            </OverflowToolbar>
-        </f:footer>
-
     </f:DynamicPage>
 
 </mvc:View>

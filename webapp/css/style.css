@@ -1,12 +1,15 @@
 /* Keep filter controls usable on phone-sized screens. */
-@media (min-width: 1024px) {
-  .productionOrderTable {
-    min-width: 90rem;
-  }
+.productionOrderPage .sapFDynamicPageContentWrapper {
+  overflow-y: hidden !important;
+}
 
-  .productionOrderScroll {
-    min-height: 20rem;
-  }
+.productionOrderTable {
+  width: 90rem !important;
+  min-width: 90rem;
+}
+
+.productionOrderScroll {
+  height: 10rem;
 }
 
 @media (max-width: 600px) {
@@ -23,9 +26,5 @@
   .productionOrderTable .sapMListTblSubCntRow {
     column-gap: 0.75rem;
     row-gap: 0.25rem;
-  }
-
-  .productionOrderScroll {
-    height: 60vh !important;
   }
 }
