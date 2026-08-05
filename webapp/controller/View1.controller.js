@@ -147,6 +147,10 @@ sap.ui.define(
             this._updateTableViewport.bind(this)
           );
         }
+        if (!this._bViewportResizeHandlerAttached) {
+          Device.resize.attachHandler(this._updateTableViewport, this);
+          this._bViewportResizeHandlerAttached = true;
+        }
         this._updateTableViewport();
       },
 
@@ -154,6 +158,10 @@ sap.ui.define(
         if (this._sPageResizeHandlerId) {
           ResizeHandler.deregister(this._sPageResizeHandlerId);
           this._sPageResizeHandlerId = null;
+        }
+        if (this._bViewportResizeHandlerAttached) {
+          Device.resize.detachHandler(this._updateTableViewport, this);
+          this._bViewportResizeHandlerAttached = false;
         }
 
         (this._aViewportUpdateTimers || []).forEach(clearTimeout);
@@ -170,15 +178,14 @@ sap.ui.define(
       _updateTableViewport() {
         const oScrollContainer = this.byId("productionOrderScroll");
         const oScrollDomRef = oScrollContainer?.getDomRef();
-        const oPageDomRef = this.byId("productionOrderPage")?.getDomRef();
 
-        if (!oScrollDomRef || !oPageDomRef) {
+        if (!oScrollDomRef) {
           return;
         }
 
         const iBottomGap = 16;
         const iAvailableHeight =
-          oPageDomRef.getBoundingClientRect().bottom -
+          Device.resize.height -
           oScrollDomRef.getBoundingClientRect().top -
           iBottomGap;
 
@@ -871,20 +878,40 @@ sap.ui.define(
         this._restoreLotDialogSelections();
       },
       _onLotVHSelectionChange(oEvent) {
-        const oListItem = oEvent.getParameter("listItem");
-        const oContext = oListItem && oListItem.getBindingContext("lotVH");
-        const sLotNumber = oContext && oContext.getProperty("Lot_no");
-
-        if (!sLotNumber) {
-          return;
-        }
-
         this._oSelectedLotNumbers ||= new Set();
+        const aChangedItems = oEvent.getParameter("listItems") || [
+          oEvent.getParameter("listItem")
+        ];
+        const bSelected = oEvent.getParameter("selected");
+        let bLimitReached = false;
 
-        if (oEvent.getParameter("selected")) {
+        aChangedItems.filter(Boolean).forEach((oListItem) => {
+          const oContext = oListItem.getBindingContext("lotVH");
+          const sLotNumber = oContext && oContext.getProperty("Lot_no");
+
+          if (!sLotNumber) {
+            return;
+          }
+
+          if (!bSelected) {
+            this._oSelectedLotNumbers.delete(sLotNumber);
+            return;
+          }
+
+          if (
+            !this._oSelectedLotNumbers.has(sLotNumber) &&
+            this._oSelectedLotNumbers.size >= 20
+          ) {
+            oListItem.setSelected(false);
+            bLimitReached = true;
+            return;
+          }
+
           this._oSelectedLotNumbers.add(sLotNumber);
-        } else {
-          this._oSelectedLotNumbers.delete(sLotNumber);
+        });
+
+        if (bLimitReached) {
+          MessageToast.show("You can select a maximum of 20 Lot Numbers");
         }
       },
       onLotVHFilter() {
@@ -914,6 +941,11 @@ sap.ui.define(
         this.byId("lotVHTable").removeSelections(true);
       },
       onLotVHConfirm() {
+        if ((this._oSelectedLotNumbers || new Set()).size > 20) {
+          MessageToast.show("You can select a maximum of 20 Lot Numbers");
+          return;
+        }
+
         this.byId("lotNoInput").removeAllTokens();
 
         (this._oSelectedLotNumbers || new Set()).forEach((sLotNumber) =>
