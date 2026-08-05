@@ -64,6 +64,15 @@ sap.ui.define(
           hasSelection: false,
           selectedAction: "",
 
+          authorizationLoaded: false,
+          authorization: {
+            release: false,
+            teco: false,
+            reverseTeco: false,
+            close: false,
+            revokeClose: false
+          },
+
           message: {
             visible: false,
             text: "",
@@ -72,12 +81,63 @@ sap.ui.define(
         });
 
         this.getView().setModel(oViewModel, "view");
+        this._loadUserAuthorization();
         this.getView().setModel(
           new JSONModel({
             isDesktop: Device.system.desktop
           }),
           "device"
         );
+      },
+
+      async _loadUserAuthorization() {
+        const oViewModel = this.getView().getModel("view");
+        const sAuthorizationUrl =
+          "/sap/opu/odata4/sap/zsb_lot_teko/srvd_a2x/sap/zsd_act_teko/0001/user_auth";
+
+        try {
+          const oResponse = await fetch(sAuthorizationUrl, {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: {
+              Accept: "application/json"
+            }
+          });
+
+          if (!oResponse.ok) {
+            throw new Error(
+              `Authorization request failed with status ${oResponse.status}`
+            );
+          }
+
+          const oData = await oResponse.json();
+          const oAuthorization = Array.isArray(oData.value)
+            ? oData.value[0]
+            : oData;
+
+          if (!oAuthorization || oAuthorization.status !== "SUCCESS") {
+            throw new Error("Authorization details were not returned");
+          }
+
+          oViewModel.setProperty("/authorization", {
+            release: oAuthorization.release_ord === true,
+            teco: oAuthorization.teco === true,
+            reverseTeco: oAuthorization.reverse_teco === true,
+            close: oAuthorization.close_ind === true,
+            revokeClose: oAuthorization.revoke_close === true
+          });
+          oViewModel.setProperty("/authorizationLoaded", true);
+        } catch {
+          oViewModel.setProperty("/authorization", {
+            release: false,
+            teco: false,
+            reverseTeco: false,
+            close: false,
+            revokeClose: false
+          });
+          oViewModel.setProperty("/authorizationLoaded", true);
+        }
       },
 
       onAfterRendering() {
@@ -97,6 +157,7 @@ sap.ui.define(
         }
 
         (this._aViewportUpdateTimers || []).forEach(clearTimeout);
+        clearTimeout(this._iLotVHFilterTimer);
       },
 
       onPageStateChange() {
@@ -259,6 +320,8 @@ sap.ui.define(
         oTable.removeSelections(true);
 
         if (this._oLotDialog) {
+          this._oSelectedLotNumbers = new Set();
+          this.byId("lotVHTable").removeSelections(true);
           this._oLotDialog.getModel("lotVH").setProperty("/items", []);
         }
       },
@@ -278,6 +341,24 @@ sap.ui.define(
       async onActionSelect(oEvent) {
         const oButton = oEvent.getSource();
         const sAction = oButton.data("action");
+        const oViewModel = this.getView().getModel("view");
+        const mRequiredPermission = {
+          RELEASE: "release",
+          TECO: "teco",
+          REVOKE_TECO: "reverseTeco",
+          CLOSE: "close",
+          REVOKE_CLOSE: "revokeClose"
+        };
+        const sRequiredPermission = mRequiredPermission[sAction];
+
+        if (
+          sRequiredPermission &&
+          !oViewModel.getProperty(`/authorization/${sRequiredPermission}`)
+        ) {
+          MessageToast.show("You are not authorized to perform this action");
+          return;
+        }
+
         const iSelectedCount = this.byId("productionOrderTable")
           .getSelectedItems()
           .length;
@@ -290,11 +371,12 @@ sap.ui.define(
           return;
         }
 
-        this.getView().getModel("view").setProperty("/selectedAction", sAction);
+        oViewModel.setProperty("/selectedAction", sAction);
         await this.onSubmit();
       },
       _confirmProductionOrderAction(sAction, iSelectedCount) {
         const mActionText = {
+          RELEASE: "release",
           TECO: "technically complete",
           REVOKE_TECO: "revoke technical completion for",
           CLOSE: "close",
@@ -355,6 +437,7 @@ sap.ui.define(
       },
       async _postProductionOrderAction(sAction, aSelectedItems) {
         const mActionEndpoints = {
+          RELEASE: "MassReleaseProductionOrder",
           TECO: "MassCompleteTechnically",
           REVOKE_TECO: "MassRevokeTechnicalCompletion",
           CLOSE: "MassCloseProductionOrder",
@@ -397,20 +480,86 @@ sap.ui.define(
         const iSuccess = Number(oResult.SuccessCount || 0);
         const iErrors = Number(oResult.ErrorCount || 0);
         const iSkipped = Number(oResult.SkippedCount || 0);
+        const aResults = Array.isArray(oResult._Items) ? oResult._Items : [];
         const iTotal = Number(
           oResult.TotalOrders || iSuccess + iErrors + iSkipped
         );
         const sText = `${iSuccess} of ${iTotal} production orders succeeded; ${iErrors} failed; ${iSkipped} skipped.`;
+        const sViewDetailsAction = "View Details";
+        const oMessageBoxSettings = {
+          title:
+            iErrors > 0 || iSkipped > 0
+              ? "Action Completed with Issues"
+              : "Action Completed",
+          actions:
+            aResults.length > 0
+              ? [sViewDetailsAction, MessageBox.Action.OK]
+              : [MessageBox.Action.OK],
+          emphasizedAction: MessageBox.Action.OK,
+          onClose: (sAction) => {
+            if (sAction === sViewDetailsAction) {
+              this._showActionResultDetails(aResults);
+            }
+          }
+        };
 
         if (iErrors > 0 || iSkipped > 0) {
-          MessageBox.warning(sText, {
-            title: "Action Completed with Issues"
-          });
+          MessageBox.warning(sText, oMessageBoxSettings);
         } else {
-          MessageBox.success(sText, {
-            title: "Action Completed"
-          });
+          MessageBox.success(sText, oMessageBoxSettings);
         }
+      },
+      _showActionResultDetails(aResults) {
+        const oDetailsTable = new Table({
+          width: "100%",
+          growing: true,
+          growingThreshold: 50,
+          noDataText: "No response details available",
+          columns: [
+            new Column({
+              width: "12rem",
+              header: new Text({ text: "Production Order" })
+            }),
+            new Column({
+              width: "8rem",
+              header: new Text({ text: "Status" })
+            }),
+            new Column({
+              header: new Text({ text: "Message" })
+            })
+          ]
+        });
+
+        oDetailsTable.setModel(new JSONModel({ items: aResults }), "details");
+        oDetailsTable.bindItems({
+          path: "details>/items",
+          templateShareable: false,
+          template: new ColumnListItem({
+            cells: [
+              new Text({ text: "{details>ProductionOrder}" }),
+              new Text({ text: "{details>Status}" }),
+              new Text({ text: "{details>Message}", wrapping: true })
+            ]
+          })
+        });
+
+        const oDetailsDialog = new Dialog({
+          title: "Action Response Details",
+          contentWidth: "60rem",
+          contentHeight: "30rem",
+          stretchOnPhone: true,
+          resizable: true,
+          draggable: true,
+          content: [oDetailsTable],
+          endButton: new Button({
+            text: "Close",
+            press: () => oDetailsDialog.close()
+          }),
+          afterClose: () => oDetailsDialog.destroy()
+        });
+
+        this.getView().addDependent(oDetailsDialog);
+        oDetailsDialog.open();
       },
       onCancel() {
         this.onClearFilters();
@@ -505,16 +654,20 @@ sap.ui.define(
 
         const sCurrentValue = (oLotInput.getValue() || "").trim();
 
-        try {
-          await this._loadLotValueHelp(sPlant);
+        this._oSelectedLotNumbers = new Set(
+          oLotInput.getTokens().map((oToken) => oToken.getKey())
+        );
+        this.byId("lotVHLotFilter").setValue(sCurrentValue);
+        this.byId("lotVHStyleFilter").setValue("");
 
-          this.byId("lotVHLotFilter").setValue(sCurrentValue);
-          this.byId("lotVHStyleFilter").setValue("");
-          this.onLotVHFilter();
+        try {
+          await this._loadLotValueHelp(sPlant, sCurrentValue, "");
           this._oLotDialog.open();
           this._restoreLotDialogSelections();
-        } catch {
-          MessageToast.show("Unable to load Lot Numbers");
+        } catch (oError) {
+          MessageBox.error(oError.message || "Unable to load Lot Numbers", {
+            title: "Lot Number Request Failed"
+          });
         }
       }, 
       _createLotValueHelp() {
@@ -534,8 +687,11 @@ sap.ui.define(
           includeItemInSelection: true,
           rememberSelections: true,
           growing: true,
+          growingScrollToLoad: true,
           growingThreshold: 50,
           noDataText: "No Lot Numbers found",
+          selectionChange: this._onLotVHSelectionChange.bind(this),
+          updateFinished: this._restoreLotDialogSelections.bind(this),
           columns: [
             new Column({
               width: "14rem",
@@ -618,15 +774,28 @@ sap.ui.define(
           ]
         });
 
-        this._oLotDialog.setModel(new JSONModel({ items: [] }), "lotVH");
+        this._oLotDialog.attachBrowserEvent(
+          "keydown",
+          this._onLotVHKeyDown.bind(this)
+        );
 
+        this._oLotDialog.setModel(new JSONModel({ items: [] }), "lotVH");
         this.getView().addDependent(this._oLotDialog);
       }, 
+      _onLotVHKeyDown(oEvent) {
+        if (
+          oEvent.key !== "Enter" ||
+          (this._oSelectedLotNumbers || new Set()).size === 0
+        ) {
+          return;
+        }
+
+        oEvent.preventDefault();
+        oEvent.stopPropagation();
+        this.onLotVHConfirm();
+      },
       _restoreLotDialogSelections() {
-        const aSelectedLotNumbers = this.byId("lotNoInput")
-          .getTokens()
-          .map((oToken) => oToken.getKey());
-        const oSelectedLotNumbers = new Set(aSelectedLotNumbers);
+        const oSelectedLotNumbers = this._oSelectedLotNumbers || new Set();
 
         this.byId("lotVHTable").getItems().forEach((oItem) => {
           const oContext = oItem.getBindingContext("lotVH");
@@ -635,68 +804,121 @@ sap.ui.define(
           oItem.setSelected(oSelectedLotNumbers.has(sLotNumber));
         });
       },
-      async _loadLotValueHelp(sPlant) {
-        const sServiceUrl = this.getView().getModel().getServiceUrl();
-        const sFilter = `plant eq '${sPlant.replace(/'/g, "''")}'`;
-        const sUrl = `${sServiceUrl}Lot_no_vh?$filter=${encodeURIComponent(
-          sFilter
-        )}`;
-        const oResponse = await fetch(sUrl, {
-          credentials: "same-origin",
-          headers: {
-            Accept: "application/json"
-          }
-        });
-
-        if (!oResponse.ok) {
-          throw new Error(
-            `Lot Number request failed with status ${oResponse.status}`
-          );
-        }
-
-        const oData = await oResponse.json();
-        const aLots = Array.isArray(oData.value) ? oData.value : [];
-
-        this._oLotDialog.getModel("lotVH").setProperty("/items", aLots);
-      },
-      onLotVHFilter() {
-        const sLotNumber = this.byId("lotVHLotFilter").getValue().trim();
-        const sStyle = this.byId("lotVHStyleFilter").getValue().trim();
-        const aFilters = [];
+      async _loadLotValueHelp(sPlant, sLotNumber, sStyle) {
+        const fnEscapeODataString = (sValue) =>
+          String(sValue || "").replace(/'/g, "''");
+        const aFilterParts = [
+          `plant eq '${fnEscapeODataString(sPlant)}'`
+        ];
 
         if (sLotNumber) {
-          aFilters.push(
-            new Filter("Lot_no", FilterOperator.Contains, sLotNumber)
+          aFilterParts.push(
+            `contains(Lot_no,'${fnEscapeODataString(sLotNumber)}')`
           );
         }
 
         if (sStyle) {
-          aFilters.push(new Filter("style", FilterOperator.Contains, sStyle));
+          aFilterParts.push(
+            `contains(style,'${fnEscapeODataString(sStyle)}')`
+          );
         }
 
-        this.byId("lotVHTable")
-          .getBinding("items")
-          .filter(aFilters, FilterType.Application);
+        const iRequestSequence = (this._iLotVHRequestSequence || 0) + 1;
+        this._iLotVHRequestSequence = iRequestSequence;
+        const sServiceUrl = this.getView().getModel().getServiceUrl();
+        const oQuery = new URLSearchParams({
+          $filter: aFilterParts.join(" and "),
+          $select: "plant,Lot_no,style",
+          $top: "200"
+        });
+        const oResponse = await fetch(
+          `${sServiceUrl}Lot_no_vh?${oQuery.toString()}`,
+          {
+            credentials: "same-origin",
+            headers: { Accept: "application/json" }
+          }
+        );
+
+        if (!oResponse.ok) {
+          let sBackendMessage = "";
+
+          try {
+            const oErrorData = await oResponse.json();
+            sBackendMessage =
+              oErrorData.error?.message?.value ||
+              oErrorData.error?.message ||
+              oErrorData.Message ||
+              oErrorData.message ||
+              "";
+          } catch {
+            sBackendMessage = "";
+          }
+
+          throw new Error(
+            sBackendMessage ||
+              `Lot Number request failed with status ${oResponse.status}`
+          );
+        }
+
+        const oData = await oResponse.json();
+
+        if (iRequestSequence !== this._iLotVHRequestSequence) {
+          return;
+        }
+
+        const aLots = Array.isArray(oData.value) ? oData.value : [];
+        this._oLotDialog.getModel("lotVH").setProperty("/items", aLots);
+        this._restoreLotDialogSelections();
+      },
+      _onLotVHSelectionChange(oEvent) {
+        const oListItem = oEvent.getParameter("listItem");
+        const oContext = oListItem && oListItem.getBindingContext("lotVH");
+        const sLotNumber = oContext && oContext.getProperty("Lot_no");
+
+        if (!sLotNumber) {
+          return;
+        }
+
+        this._oSelectedLotNumbers ||= new Set();
+
+        if (oEvent.getParameter("selected")) {
+          this._oSelectedLotNumbers.add(sLotNumber);
+        } else {
+          this._oSelectedLotNumbers.delete(sLotNumber);
+        }
+      },
+      onLotVHFilter() {
+        clearTimeout(this._iLotVHFilterTimer);
+        this._iLotVHFilterTimer = setTimeout(
+          () => this._applyLotValueHelpFilters(),
+          300
+        );
+      },
+      async _applyLotValueHelpFilters() {
+        const sPlant = (
+          this.getView().getModel("view").getProperty("/plant") || ""
+        ).trim();
+        const sLotNumber = this.byId("lotVHLotFilter").getValue().trim();
+        const sStyle = this.byId("lotVHStyleFilter").getValue().trim();
+        try {
+          this._oLotDialog.setBusy(true);
+          await this._loadLotValueHelp(sPlant, sLotNumber, sStyle);
+        } catch (oError) {
+          MessageToast.show(oError.message || "Unable to search Lot Numbers");
+        } finally {
+          this._oLotDialog.setBusy(false);
+        }
       },
       onLotVHClearSelection() {
+        this._oSelectedLotNumbers = new Set();
         this.byId("lotVHTable").removeSelections(true);
       },
       onLotVHConfirm() {
-        const aSelectedItems = this.byId("lotVHTable").getSelectedItems();
-
         this.byId("lotNoInput").removeAllTokens();
 
-        aSelectedItems.forEach((oItem) => {
-          const oContext = oItem.getBindingContext("lotVH");
-
-          if (!oContext) {
-            return;
-          }
-
-          const oLot = oContext.getObject();
-
-          this._addLotToken(oLot.Lot_no);
-        });
+        (this._oSelectedLotNumbers || new Set()).forEach((sLotNumber) =>
+          this._addLotToken(sLotNumber)
+        );
 
         this._syncLotTokens();
         this._oLotDialog.close();

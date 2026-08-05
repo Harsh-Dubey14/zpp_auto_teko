@@ -219,10 +219,20 @@
                         class="sapUiTinyMarginBegin" />
                     <ToolbarSpacer />
                     <Button
+                        id="releaseButton"
+                        text="Release"
+                        icon="sap-icon://play"
+                        enabled="{= ${view>/authorizationLoaded} &amp;&amp; ${view>/hasSelection} &amp;&amp; ${view>/authorization/release} }"
+                        press=".onActionSelect">
+                        <customData>
+                            <core:CustomData key="action" value="RELEASE" />
+                        </customData>
+                    </Button>
+                    <Button
                         id="tecoButton"
                         text="TECO"
                         icon="sap-icon://complete"
-                        enabled="{view>/hasSelection}"
+                        enabled="{= ${view>/authorizationLoaded} &amp;&amp; ${view>/hasSelection} &amp;&amp; ${view>/authorization/teco} }"
                         press=".onActionSelect">
                         <customData>
                             <core:CustomData key="action" value="TECO" />
@@ -232,7 +242,7 @@
                         id="revokeTecoButton"
                         text="Revoke TECO"
                         icon="sap-icon://undo"
-                        enabled="{view>/hasSelection}"
+                        enabled="{= ${view>/authorizationLoaded} &amp;&amp; ${view>/hasSelection} &amp;&amp; ${view>/authorization/reverseTeco} }"
                         press=".onActionSelect">
                         <customData>
                             <core:CustomData key="action" value="REVOKE_TECO" />
@@ -242,7 +252,7 @@
                         id="closeButton"
                         text="Close"
                         icon="sap-icon://locked"
-                        enabled="{view>/hasSelection}"
+                        enabled="{= ${view>/authorizationLoaded} &amp;&amp; ${view>/hasSelection} &amp;&amp; ${view>/authorization/close} }"
                         press=".onActionSelect">
                         <customData>
                             <core:CustomData key="action" value="CLOSE" />
@@ -252,7 +262,7 @@
                         id="revokeCloseButton"
                         text="Revoke Close"
                         icon="sap-icon://unlocked"
-                        enabled="{view>/hasSelection}"
+                        enabled="{= ${view>/authorizationLoaded} &amp;&amp; ${view>/hasSelection} &amp;&amp; ${view>/authorization/revokeClose} }"
                         press=".onActionSelect">
                         <customData>
                             <core:CustomData key="action" value="REVOKE_CLOSE" />
@@ -372,6 +382,14 @@
                         </Column>
 
                         <Column
+                            width="10rem"
+                            minScreenWidth="Desktop"
+                            demandPopin="true"
+                            importance="Low">
+                            <Text text="Order Release Date" />
+                        </Column>
+
+                        <Column
                             minScreenWidth="Desktop"
                             demandPopin="true"
                             importance="Low">
@@ -426,6 +444,10 @@
 
                                 <Text
                                     text="{view>DeliveredQuantity}"
+                                    wrapping="false" />
+
+                                <Text
+                                    text="{view>releasedate}"
                                     wrapping="false" />
 
                                 <Text

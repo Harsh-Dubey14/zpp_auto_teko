@@ -106,6 +106,7 @@
                 <Property Name="SalesOrderItem" Type="Edm.String" Nullable="false" MaxLength="6"/>
                 <Property Name="OrderQuantity" Type="Edm.Decimal" Nullable="false" Precision="15" Scale="3"/>
                 <Property Name="DeliveredQuantity" Type="Edm.Decimal" Nullable="false" Precision="15" Scale="3"/>
+                <Property Name="releasedate" Type="Edm.Date"/>
                 <Property Name="TechnicalCompletionDate" Type="Edm.Date"/>
             </EntityType>
             <EntityType Name="ProductionOrderActionLogType">
@@ -170,6 +171,11 @@
                 <Property Name="numericSeverity" Type="Edm.Byte" Nullable="false"/>
                 <Property Name="longtextUrl" Type="Edm.String"/>
             </ComplexType>
+            <Action Name="MassReleaseProductionOrder" IsBound="true">
+                <Parameter Name="_it" Type="Collection(com.sap.gateway.srvd_a2x.zsd_act_teko.v0001.ProductionOrderActionType)" Nullable="false"/>
+                <Parameter Name="_Items" Type="Collection(com.sap.gateway.srvd_a2x.zsd_act_teko.v0001.ZABS_PROD_ACTION_ITEM)" Nullable="false"/>
+                <ReturnType Type="com.sap.gateway.srvd_a2x.zsd_act_teko.v0001.ZABS_PROD_ACTION_RESP" Nullable="false"/>
+            </Action>
             <Action Name="MassRevokeProductionOrderClose" IsBound="true">
                 <Parameter Name="_it" Type="Collection(com.sap.gateway.srvd_a2x.zsd_act_teko.v0001.ProductionOrderActionType)" Nullable="false"/>
                 <Parameter Name="_Items" Type="Collection(com.sap.gateway.srvd_a2x.zsd_act_teko.v0001.ZABS_PROD_ACTION_ITEM)" Nullable="false"/>
